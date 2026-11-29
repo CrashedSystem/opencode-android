@@ -78,6 +78,7 @@ internal fun SessionFeature.reduceSending(state: State, action: Action): Reduced
         }
 
         Action.SamsungVoicesTapped -> {
+            AppLog.voice.info { "samsung_tts_menu_tapped" }
             val client = SamsungTtsClient(dependency(AppContext).applicationContext)
             return Reduced(
                 state,

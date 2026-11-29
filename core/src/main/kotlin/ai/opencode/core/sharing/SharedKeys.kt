@@ -42,7 +42,7 @@ object SharedKeys {
     val voiceModeEnabled = SharedKey.appStorage("voice-mode-enabled", false)
 
     /** Developer Mode: upload voice calls and traces to the log server. Off by default. Keeps the voice-only switch's key. */
-    val developerMode = SharedKey.appStorage("voice-call-uploads", false)
+    val developerMode = SharedKey.appStorage("developer-mode", false)
 
     /** Demo Mode: voice calls play as media so a recording captures them. Off by default. */
     val voiceDemoMode = SharedKey.appStorage("voice-demo-mode", false)
