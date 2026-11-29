@@ -84,6 +84,9 @@ class SamsungTtsClient(private val context: Context) {
         val locales = runCatching { proxy.getSupportLocales(caller, uid) }.getOrDefault(emptyList())
         // The engine has to exist before it can list anything.
         val created = runCatching { proxy.createSynthesizer(caller, uid, NoopInit) }.getOrDefault(-1)
+        // With the agreement registered the custom entry point may pass now; it is the only one
+        // that turns on the personal engine (`e = true`), so its code is worth knowing.
+        val custom = runCatching { proxy.createCustomVoiceSynthesizer(caller, uid, NoopInit) }.getOrDefault(-1)
         // The engine finishes connecting asynchronously; an immediate read sees no voices.
         var voices = emptyList<SamsungVoice>()
         repeat(20) {
@@ -95,8 +98,10 @@ class SamsungTtsClient(private val context: Context) {
         val policy = aicorePolicy(caller)
         val fingerprint = callerFingerprint(caller)
         val systemVoices = systemTtsVoices()
+        val agreements = pttsAgreements()
         val lines = buildList {
-            add("samsung-tts: synthesizer=$created, ${voices.size} voices, locales=${locales.joinToString(",") { it.take(12) }}")
+            add("samsung-tts: synthesizer=$created, custom=$custom, ${voices.size} voices, locales=${locales.joinToString(",") { it.take(12) }}")
+            add("  ptts agreements: $agreements")
             add("  aicore policy: $policy")
             add("  caller fingerprint: $fingerprint")
             add("  allow-list holds:  $ALLOWED_FINGERPRINT")
@@ -118,6 +123,22 @@ class SamsungTtsClient(private val context: Context) {
      * anything else is what `-34` stands for, and knowing which one fails says whether the phone's
      * policy simply lacks the feature or refuses this caller.
      */
+    /** Which packages `ptts` was told may use the voice, from its own agreement provider. */
+    private fun pttsAgreements(): String = runCatching {
+        val uri = android.net.Uri.parse("content://com.samsung.android.intellivoiceservice.ai.tts.ptts.AgreementProvider")
+        val cursor = context.contentResolver.query(uri, null, "get_agreements_all", null, null)
+            ?: return "none"
+        cursor.use {
+            val names = mutableListOf<String>()
+            while (it.moveToNext()) {
+                val pkg = it.getString(it.getColumnIndexOrThrow("packageName"))
+                val agreed = it.getString(it.getColumnIndexOrThrow("agreement"))
+                names += "$pkg=$agreed"
+            }
+            names.joinToString(", ").ifEmpty { "empty" }
+        }
+    }.getOrElse { "error: ${it::class.java.simpleName}" }
+
     /**
      * What Samsung's engine reports on the standard Android TTS surface, where the phone's own
      * settings and most apps see it — including whether a voice from `com.samsung.android.ptts`
