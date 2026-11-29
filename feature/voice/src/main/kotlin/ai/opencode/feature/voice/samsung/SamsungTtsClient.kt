@@ -133,22 +133,39 @@ class SamsungTtsClient(private val context: Context) {
             )
         }.getOrNull()
         val termsCode = terms?.getInt("RESULT_CODE", -1) ?: -1
-        // `check_and_verify_feature` reads FEATURE from the bundle but PACKAGE_NAME from the arg,
-        // which `PolicyVerifyManager` passes as null — so it can only ever answer "no policy".
-        // `verify_feature` takes both from the bundle and reaches the policy map.
-        val results = listOf("FT_TEXT2SPEECH", "FT_PERSONAL_TEXT2SPEECH").map { feature ->
-            val bundle = android.os.Bundle().apply {
-                putString("FEATURE", feature)
-                putString("PACKAGE_NAME", caller)
+        // `verify_feature` takes FEATURE and PACKAGE_NAME from the bundle and reaches the policy
+        // map; `check_and_verify_feature` reads PACKAGE_NAME from an arg the voice service passes
+        // as null, so it can only ever answer "no policy".
+        //
+        // Every personal-voice spelling is asked for against both names, because the policy's key
+        // decides everything: `FT_TEXT2SPEECH` resolves for shealth, and the personal one answers
+        // 802 "Invalid feature" — a key nobody registered on this phone.
+        val features = listOf(
+            "FT_TEXT2SPEECH",
+            "FT_PERSONAL_TEXT2SPEECH",
+            "FT_PERSONAL_TTS",
+            "FT_PTT",
+            "FT_PERSONAL_VOICE",
+            "FT_VOICE_CREATOR",
+        )
+        val callers = listOf(caller, context.packageName)
+        val lines = mutableListOf("terms=$termsCode")
+        for (who in callers) {
+            val answers = features.map { feature ->
+                val bundle = android.os.Bundle().apply {
+                    putString("FEATURE", feature)
+                    putString("PACKAGE_NAME", who)
+                }
+                val answer = runCatching {
+                    context.contentResolver.call(uri, "verify_feature", null, bundle)
+                }.getOrNull()
+                val code = answer?.getInt("RESULT_CODE", -1) ?: -1
+                val error = answer?.getString("ERROR")
+                "$feature=$code${if (error != null) "($error)" else ""}"
             }
-            val answer = runCatching {
-                context.contentResolver.call(uri, "verify_feature", null, bundle)
-            }.getOrNull()
-            val code = answer?.getInt("RESULT_CODE", -1) ?: -1
-            val error = answer?.getString("ERROR")
-            "$feature=$code${if (error != null) "($error)" else ""}"
+            lines += "${who.substringAfterLast('.')}: ${answers.joinToString(", ")}"
         }
-        return "terms=$termsCode, " + results.joinToString(", ")
+        return lines.joinToString(" | ")
     }
 
     /**
@@ -248,6 +265,7 @@ class SamsungTtsClient(private val context: Context) {
         for (voice in korean) {
             val set = runCatching { proxy.setVoice(caller, uid, voice) }.getOrDefault(-1)
             if (set != SamsungTts.SUCCESS) {
+                AppLog.voice.error { "samsung_tts_set_voice_rejected voice=${voice.tag} code=$set" }
                 if (firstFailure == 0) firstFailure = set
                 continue
             }
@@ -278,6 +296,7 @@ class SamsungTtsClient(private val context: Context) {
                 )
             }.getOrDefault(-1)
             if (accepted != SamsungTts.SUCCESS) {
+                AppLog.voice.error { "samsung_tts_speak_rejected voice=${voice.tag} code=$accepted" }
                 if (firstFailure == 0) firstFailure = accepted
                 continue
             }
