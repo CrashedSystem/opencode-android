@@ -15,10 +15,7 @@ import ai.opencode.feature.composer.DeliveryOutcome
 import ai.opencode.feature.composer.PendingPrompt
 import ai.opencode.feature.composer.DraftState
 import ai.opencode.core.haptics.Haptic
-import ai.opencode.core.dependencies.AppContext
-import ai.opencode.core.dependencies.dependency
 import ai.opencode.core.log.AppLog
-import ai.opencode.feature.voice.samsung.SamsungTtsClient
 import ai.opencode.core.store.Effect
 import ai.opencode.core.store.Reduced
 import ai.opencode.core.store.cancellable
@@ -75,22 +72,6 @@ internal fun SessionFeature.reduceSending(state: State, action: Action): Reduced
             // Dictated into the draft, then sent: the audio held for another press isn't needed.
             val sent = sendComposer(delivery, state)
             return Reduced(sent.state, Effect.merge(releaseDictationHold(DictationHoldRelease.Sent), sent.effect))
-        }
-
-        Action.SamsungVoicesTapped -> {
-            AppLog.voice.info { "samsung_tts_menu_tapped" }
-            val client = SamsungTtsClient(dependency(AppContext).applicationContext)
-            return Reduced(
-                state,
-                Effect.run {
-                    val report = client.describe()
-                    AppLog.voice.info { report }
-                    // Speak with each Korean voice in turn, announcing which one, so they can be
-                    // told apart by ear. One at a time: overlapping calls confuse the service.
-                    val code = client.speakEachKoreanVoice("삼성 음성 테스트입니다")
-                    AppLog.voice.info { "samsung_tts_speak_each $code" }
-                },
-            )
         }
 
         is Action.FailedSendRetryTapped -> {
