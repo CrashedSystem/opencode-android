@@ -94,11 +94,13 @@ class SamsungTtsClient(private val context: Context) {
         val personal = voices.filter { it.isPersonal }
         val policy = aicorePolicy(caller)
         val fingerprint = callerFingerprint(caller)
+        val systemVoices = systemTtsVoices()
         val lines = buildList {
             add("samsung-tts: synthesizer=$created, ${voices.size} voices, locales=${locales.joinToString(",") { it.take(12) }}")
             add("  aicore policy: $policy")
             add("  caller fingerprint: $fingerprint")
             add("  allow-list holds:  $ALLOWED_FINGERPRINT")
+            add("  std TTS voices: $systemVoices")
             for (voice in voices) {
                 add(
                     "  ${voice.name} | tag=${voice.tag.take(16)} | ${voice.locale?.toLanguageTag()}" +
@@ -116,6 +118,30 @@ class SamsungTtsClient(private val context: Context) {
      * anything else is what `-34` stands for, and knowing which one fails says whether the phone's
      * policy simply lacks the feature or refuses this caller.
      */
+    /**
+     * What Samsung's engine reports on the standard Android TTS surface, where the phone's own
+     * settings and most apps see it — including whether a voice from `com.samsung.android.ptts`
+     * appears there at all.
+     */
+    private suspend fun systemTtsVoices(): String = withContext(Dispatchers.IO) {
+        val ready = CompletableDeferred<Boolean>()
+        val tts = android.speech.tts.TextToSpeech(context, { status ->
+            if (!ready.isCompleted) ready.complete(status == android.speech.tts.TextToSpeech.SUCCESS)
+        }, "com.samsung.SMT")
+        try {
+            val ok = withTimeoutOrNull(8_000) { ready.await() } ?: false
+            if (!ok) return@withContext "engine did not start"
+            val voices = runCatching { tts.voices }.getOrNull().orEmpty()
+            voices.joinToString("; ") { voice ->
+                val lang = voice.locale?.toLanguageTag()
+                val personal = voice.features?.contains("isPersonal") == true
+                "$lang/${voice.name.takeLast(12)}${if (personal) "!personal" else ""}"
+            }.ifEmpty { "none" }
+        } finally {
+            runCatching { tts.shutdown() }
+        }
+    }
+
     private fun aicorePolicy(caller: String): String {
         val uri = android.net.Uri.parse("content://com.samsung.android.visual.cloudcore.policy")
         val terms = runCatching {
