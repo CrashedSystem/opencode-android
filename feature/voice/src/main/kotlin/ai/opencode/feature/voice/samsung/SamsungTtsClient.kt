@@ -102,6 +102,7 @@ class SamsungTtsClient(private val context: Context) {
         val lines = buildList {
             add("samsung-tts: synthesizer=$created, custom=$custom, ${voices.size} voices, locales=${locales.joinToString(",") { it.take(12) }}")
             add("  ptts agreements: $agreements")
+            add("  smt voices: ${smtVoices()}")
             add("  aicore policy: $policy")
             add("  caller fingerprint: $fingerprint")
             add("  allow-list holds:  $ALLOWED_FINGERPRINT")
@@ -140,6 +141,41 @@ class SamsungTtsClient(private val context: Context) {
     }.getOrElse { "error: ${it::class.java.simpleName}" }
 
     /**
+     * SMT's own view of the voices it can load, asked of the provider it exposes as
+     * `com.samsung.SMT.LanguageProvider`. Its log already says it finds one voice from
+     * `com.samsung.android.ptts.kokr`; this asks the same question with the query names its code
+     * uses (`available_voices`, `check_allowed_package_for_ptts`, `downloadable_voices`), which is
+     * what a personal voice would have to appear in to be reachable at all.
+     */
+    private fun smtVoices(): String {
+        val uri = android.net.Uri.parse("content://com.samsung.SMT.LanguageProvider")
+        val queries = listOf(
+            "available_voices",
+            "available_voices_for_bixby",
+            "voice_lists_all_with_metadata",
+            "check_allowed_package_for_ptts",
+            "downloadable_voices",
+        )
+        val out = mutableListOf<String>()
+        for (query in queries) {
+            val answer = runCatching {
+                context.contentResolver.query(uri, null, query, null, null)?.use { cursor ->
+                    val rows = mutableListOf<String>()
+                    val columns = cursor.columnNames
+                    while (cursor.moveToNext() && rows.size < 12) {
+                        rows += columns.joinToString("=") { c ->
+                            runCatching { cursor.getString(cursor.getColumnIndexOrThrow(c)) }.getOrNull().orEmpty()
+                        }
+                    }
+                    rows.joinToString(" / ").ifEmpty { "0 rows, cols=${columns.joinToString(",")}" }
+                }
+            }.getOrElse { "err:${it::class.java.simpleName}" }
+            out += "$query=${answer ?: "null"}"
+        }
+        return out.joinToString(" ;; ")
+    }
+
+    /**
      * What Samsung's engine reports on the standard Android TTS surface, where the phone's own
      * settings and most apps see it — including whether a voice from `com.samsung.android.ptts`
      * appears there at all.
@@ -160,22 +196,37 @@ class SamsungTtsClient(private val context: Context) {
             val voices = runCatching { tts.voices }.getOrNull().orEmpty()
             val korean = voices.filter { it.locale?.language == "ko" }
                 .joinToString("; ") { "${it.name.takeLast(14)}/${it.quality}" }
-            // A personal voice the engine knows but does not list.
-            val attempt = runCatching {
-                val personal = android.speech.tts.Voice(
-                    "kor-KOR-p01",
-                    java.util.Locale.KOREAN,
-                    400,
-                    200,
-                    false,
-                    emptySet(),
-                )
-                tts.setVoice(personal)
-            }.getOrElse { -999 }
-            if (attempt == android.speech.tts.TextToSpeech.SUCCESS) {
+            // A personal voice the engine knows but does not list. Its names on this surface follow
+            // `ko-KR-x-lvariant-<code>` (as `l05` and `g01` do); the engine's own log spells the
+            // same voice `kor-KOR-p01`. Both spellings, plus the bare code, are worth trying:
+            // `setVoice` takes a Voice the caller builds, so a match is decided by the string.
+            var accepted = -1
+            var acceptedName = ""
+            for (name in listOf("ko-KR-x-lvariant-p01", "ko-KR-p01", "kor-KOR-p01", "ko-KR-SMTp01")) {
+                for (variant in listOf("p01", "")) {
+                    val attempt = runCatching {
+                        val personal = android.speech.tts.Voice(
+                            name,
+                            java.util.Locale.KOREAN,
+                            400,
+                            200,
+                            false,
+                            if (variant.isEmpty()) emptySet() else setOf("variant=$variant"),
+                        )
+                        tts.setVoice(personal)
+                    }.getOrElse { -999 }
+                    if (attempt == android.speech.tts.TextToSpeech.SUCCESS) {
+                        accepted = attempt
+                        acceptedName = name
+                        break
+                    }
+                }
+                if (accepted == 0) break
+            }
+            if (accepted == android.speech.tts.TextToSpeech.SUCCESS) {
                 tts.speak("커스텀 음성 테스트입니다", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "personal-probe")
             }
-            "ko=[$korean] setPersonal=$attempt"
+            "ko=[$korean] setPersonal=$accepted${if (acceptedName.isNotEmpty()) "/$acceptedName" else ""}"
         } finally {
             runCatching { tts.shutdown() }
         }
