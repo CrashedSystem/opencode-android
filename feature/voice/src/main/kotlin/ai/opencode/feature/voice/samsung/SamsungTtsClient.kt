@@ -122,6 +122,11 @@ class SamsungTtsClient(private val context: Context) {
      * What Samsung's engine reports on the standard Android TTS surface, where the phone's own
      * settings and most apps see it — including whether a voice from `com.samsung.android.ptts`
      * appears there at all.
+     *
+     * It also tries to set a voice this engine never lists: SMT's own log loads
+     * `kor-KOR-p01` from `com.samsung.android.ptts.kokr` for the phone app, so the voice exists in
+     * the engine even when it is not offered here. `setVoice` accepting a hand-built `Voice` by
+     * that name is the one path that does not go through the policy gate.
      */
     private suspend fun systemTtsVoices(): String = withContext(Dispatchers.IO) {
         val ready = CompletableDeferred<Boolean>()
@@ -132,11 +137,24 @@ class SamsungTtsClient(private val context: Context) {
             val ok = withTimeoutOrNull(8_000) { ready.await() } ?: false
             if (!ok) return@withContext "engine did not start"
             val voices = runCatching { tts.voices }.getOrNull().orEmpty()
-            voices.joinToString("; ") { voice ->
-                val lang = voice.locale?.toLanguageTag()
-                val personal = voice.features?.contains("isPersonal") == true
-                "$lang/${voice.name.takeLast(12)}${if (personal) "!personal" else ""}"
-            }.ifEmpty { "none" }
+            val korean = voices.filter { it.locale?.language == "ko" }
+                .joinToString("; ") { "${it.name.takeLast(14)}/${it.quality}" }
+            // A personal voice the engine knows but does not list.
+            val attempt = runCatching {
+                val personal = android.speech.tts.Voice(
+                    "kor-KOR-p01",
+                    java.util.Locale.KOREAN,
+                    400,
+                    200,
+                    false,
+                    emptySet(),
+                )
+                tts.setVoice(personal)
+            }.getOrElse { -999 }
+            if (attempt == android.speech.tts.TextToSpeech.SUCCESS) {
+                tts.speak("커스텀 음성 테스트입니다", android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "personal-probe")
+            }
+            "ko=[$korean] setPersonal=$attempt"
         } finally {
             runCatching { tts.shutdown() }
         }
