@@ -1,7 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- This fork's own Firebase project (`oc-notify-relay`), which its relay in ~/notify-relay
+     sends through. Upstream ships a project of its own in this file; ours replaces it, so the
+     notification relay and the app's sender IDs stay in step. -->
 <resources>
-    <string name="google_app_id" translatable="false">1:193487977904:android:2a11e95357642b92bfaa75</string>
-    <string name="gcm_defaultSenderId" translatable="false">193487977904</string>
-    <string name="google_api_key" translatable="false">AIzaSyDvIai3E9NJgiK6nSLRXxuQzawlyyudprM</string>
-    <string name="project_id" translatable="false">opencode-android-push</string>
+    <string name="google_app_id" translatable="false">1:60487184760:android:2f7a77eae81e74a698d88d</string>
+    <string name="gcm_defaultSenderId" translatable="false">60487184760</string>
+    <string name="google_api_key" translatable="false">AIzaSyDhrUgE4EDkq-vL4b_87PjlpZvm6Hv_QLA</string>
+    <string name="project_id" translatable="false">oc-notify-relay</string>
 </resources>

@@ -113,9 +113,5 @@
 
     <!-- Firebase, as plain resources instead of the google-services plugin: Firebase's init provider
          makes the default app from these four, which lets the build mint an FCM token for the relay. -->
-    <string name="google_app_id" translatable="false">1:60487184760:android:2f7a77eae81e74a698d88d</string>
-    <string name="gcm_defaultSenderId" translatable="false">60487184760</string>
-    <string name="google_api_key" translatable="false">AIzaSyDhrUgE4EDkq-vL4b_87PjlpZvm6Hv_QLA</string>
-    <string name="project_id" translatable="false">oc-notify-relay</string>
     <string name="firebase_messaging_auto_init_enabled" translatable="false">false</string>
 </resources>
