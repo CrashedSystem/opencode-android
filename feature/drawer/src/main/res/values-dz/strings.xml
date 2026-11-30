@@ -125,8 +125,6 @@
     <string name="drawer_row_unsent_sending_state">གཏང་དོ།</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">གནང་བ་ཞུ་མ་ཚུགས། བསྐྱར་དུ་ཚོད་ལྟ་འབད།</string>
-    <string name="drawer_notifications_open_settings_error">སྒྲིག་སྟངས་ཁ་ཕྱེ་མ་ཚུགས། Android གི་སྒྲིག་སྟངས་ཁ་ཕྱེ་སྟེ་ བརྡ་བསྐུལ་ཚུ་ → OpenCode གདམ།</string>
     <string name="drawer_delete_session_error">“%1$s” བཏོན་གཏང་མ་ཚུགས།</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="other">ལཱ་ཡུན་ %1$d བཏོན་གཏང་མ་ཚུགས།</item>
@@ -164,4 +162,5 @@
     <plurals name="drawer_project_show_more">
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">བརྡ་བསྐུལ་ཚུ་བསྒྱུར་བཅོས་འབད་མ་ཚུགས། ལོག་འབད་རྩོལ་བསྐྱེད།</string>
 </resources>

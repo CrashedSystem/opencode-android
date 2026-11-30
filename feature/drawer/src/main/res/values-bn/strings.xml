@@ -129,8 +129,6 @@
     <string name="drawer_row_unsent_sending_state">পাঠানো হচ্ছে</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">অনুমতি চাওয়া যায়নি। আবার চেষ্টা করুন।</string>
-    <string name="drawer_notifications_open_settings_error">সেটিংস খোলা যায়নি। Android সেটিংস খুলে বিজ্ঞপ্তি → OpenCode বেছে নিন।</string>
     <string name="drawer_delete_session_error">“%1$s” মোছা যায়নি</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">%1$dটি সেশন মোছা যায়নি</item>
@@ -175,4 +173,5 @@
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">বিজ্ঞপ্তি পরিবর্তন করা যায়নি। আবার চেষ্টা করুন।</string>
 </resources>

@@ -129,8 +129,6 @@
     <string name="drawer_row_unsent_sending_state">Küldés</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">Nem sikerült engedélyt kérni. Próbálja újra.</string>
-    <string name="drawer_notifications_open_settings_error">Nem sikerült megnyitni a beállításokat. Nyissa meg az Android beállításait, és válassza az Értesítések → OpenCode lehetőséget.</string>
     <string name="drawer_delete_session_error">Nem sikerült törölni: „%1$s”</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">Nem sikerült törölni %1$d munkamenetet</item>
@@ -175,4 +173,5 @@
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">Nem sikerült módosítani az értesítéseket. Próbálja újra.</string>
 </resources>

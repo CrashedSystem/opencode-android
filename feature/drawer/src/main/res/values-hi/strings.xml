@@ -129,8 +129,6 @@
     <string name="drawer_row_unsent_sending_state">भेजा जा रहा है</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">अनुमति नहीं माँगी जा सकी। फिर से कोशिश करें।</string>
-    <string name="drawer_notifications_open_settings_error">सेटिंग्स नहीं खुल सकीं। Android सेटिंग्स खोलें और सूचनाएँ → OpenCode चुनें।</string>
     <string name="drawer_delete_session_error">“%1$s” हटाया नहीं जा सका</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">%1$d सेशन हटाया नहीं जा सका</item>
@@ -175,4 +173,5 @@
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">सूचनाएँ नहीं बदली जा सकीं। फिर से कोशिश करें।</string>
 </resources>

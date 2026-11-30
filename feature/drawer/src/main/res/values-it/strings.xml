@@ -133,8 +133,6 @@
     <string name="drawer_row_unsent_sending_state">Invio</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">Impossibile richiedere l\'autorizzazione. Riprova.</string>
-    <string name="drawer_notifications_open_settings_error">Impossibile aprire le impostazioni. Apri le impostazioni di Android e scegli Notifiche → OpenCode.</string>
     <string name="drawer_delete_session_error">Impossibile eliminare “%1$s”</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">Impossibile eliminare %1$d sessione</item>
@@ -186,4 +184,5 @@
         <item quantity="many">%1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">Impossibile modificare le notifiche. Riprova.</string>
 </resources>

@@ -125,8 +125,6 @@
     <string name="drawer_row_unsent_sending_state">កំពុងផ្ញើ</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">មិនអាចស្នើសុំការអនុញ្ញាតបាន។ សូមព្យាយាមម្តងទៀត។</string>
-    <string name="drawer_notifications_open_settings_error">មិនអាចបើកការកំណត់បាន។ សូមបើកការកំណត់ Android ហើយជ្រើសរើស ការជូនដំណឹង → OpenCode។</string>
     <string name="drawer_delete_session_error">មិនអាចលុប “%1$s” បាន</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="other">មិនអាចលុបសម័យ %1$d បាន</item>
@@ -164,4 +162,5 @@
     <plurals name="drawer_project_show_more">
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">មិនអាចផ្លាស់ប្តូរការជូនដំណឹងបានទេ។ សូមព្យាយាមម្តងទៀត។</string>
 </resources>

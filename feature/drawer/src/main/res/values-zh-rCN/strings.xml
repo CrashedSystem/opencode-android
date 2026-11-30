@@ -125,8 +125,6 @@
     <string name="drawer_row_unsent_sending_state">正在发送</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">无法请求权限，请重试。</string>
-    <string name="drawer_notifications_open_settings_error">无法打开设置。请打开 Android 设置，选择通知 → OpenCode。</string>
     <string name="drawer_delete_session_error">无法删除“%1$s”</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="other">无法删除 %1$d 个会话</item>
@@ -164,4 +162,5 @@
     <plurals name="drawer_project_show_more">
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">无法更改通知设置，请重试。</string>
 </resources>

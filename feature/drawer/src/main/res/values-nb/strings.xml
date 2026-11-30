@@ -129,8 +129,6 @@
     <string name="drawer_row_unsent_sending_state">Sender</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">Kunne ikke be om tillatelse. Prøv igjen.</string>
-    <string name="drawer_notifications_open_settings_error">Kunne ikke åpne innstillinger. Åpne Android-innstillingene og velg Varsler → OpenCode.</string>
     <string name="drawer_delete_session_error">Kunne ikke slette «%1$s»</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">Kunne ikke slette %1$d sesjon</item>
@@ -175,4 +173,5 @@
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">Kunne ikke endre varsler. Prøv igjen.</string>
 </resources>

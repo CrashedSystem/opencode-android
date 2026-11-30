@@ -125,8 +125,6 @@
     <string name="drawer_row_unsent_sending_state">กำลังส่ง</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">ขอสิทธิ์ไม่ได้ ลองอีกครั้ง</string>
-    <string name="drawer_notifications_open_settings_error">เปิดการตั้งค่าไม่ได้ เปิดการตั้งค่า Android แล้วเลือกการแจ้งเตือน → OpenCode</string>
     <string name="drawer_delete_session_error">ลบ “%1$s” ไม่ได้</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="other">ลบ %1$d เซสชันไม่ได้</item>
@@ -164,4 +162,5 @@
     <plurals name="drawer_project_show_more">
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">เปลี่ยนการแจ้งเตือนไม่ได้ ลองอีกครั้ง</string>
 </resources>

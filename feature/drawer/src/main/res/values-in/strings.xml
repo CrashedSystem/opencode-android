@@ -125,8 +125,6 @@
     <string name="drawer_row_unsent_sending_state">Mengirim</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">Gagal meminta izin. Coba lagi.</string>
-    <string name="drawer_notifications_open_settings_error">Gagal membuka pengaturan. Buka pengaturan Android dan pilih Notifikasi → OpenCode.</string>
     <string name="drawer_delete_session_error">Gagal menghapus “%1$s”</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="other">Gagal menghapus %1$d sesi</item>
@@ -164,4 +162,5 @@
     <plurals name="drawer_project_show_more">
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">Gagal mengubah notifikasi. Coba lagi.</string>
 </resources>

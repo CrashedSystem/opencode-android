@@ -133,8 +133,6 @@
     <string name="drawer_row_unsent_sending_state">Enviando</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">Não foi possível solicitar permissão. Tente novamente.</string>
-    <string name="drawer_notifications_open_settings_error">Não foi possível abrir as configurações. Abra as configurações do Android e selecione Notificações → OpenCode.</string>
     <string name="drawer_delete_session_error">Não foi possível excluir “%1$s”</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">Não foi possível excluir %1$d sessão</item>
@@ -186,4 +184,5 @@
         <item quantity="many">%1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">Não foi possível alterar as notificações. Tente novamente.</string>
 </resources>

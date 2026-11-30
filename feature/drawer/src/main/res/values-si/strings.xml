@@ -129,8 +129,6 @@
     <string name="drawer_row_unsent_sending_state">යවමින්</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">අවසර ඉල්ලීමට නොහැකි විය. නැවත උත්සාහ කරන්න.</string>
-    <string name="drawer_notifications_open_settings_error">සැකසීම් විවෘත කිරීමට නොහැකි විය. Android සැකසීම් විවෘත කර දැනුම්දීම් → OpenCode තෝරන්න.</string>
     <string name="drawer_delete_session_error">“%1$s” මැකීමට නොහැකි විය</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">සැසි %1$dක් මැකීමට නොහැකි විය</item>
@@ -175,4 +173,5 @@
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">දැනුම්දීම් වෙනස් කිරීමට නොහැකි විය. නැවත උත්සාහ කරන්න.</string>
 </resources>

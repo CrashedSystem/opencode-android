@@ -129,8 +129,6 @@
     <string name="drawer_row_unsent_sending_state">Verzenden</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">Toestemming vragen mislukt. Probeer het opnieuw.</string>
-    <string name="drawer_notifications_open_settings_error">Instellingen openen mislukt. Open de Android-instellingen en kies Meldingen → OpenCode.</string>
     <string name="drawer_delete_session_error">“%1$s” verwijderen mislukt</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">%1$d sessie verwijderen mislukt</item>
@@ -175,4 +173,5 @@
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">Meldingen wijzigen mislukt. Probeer het opnieuw.</string>
 </resources>

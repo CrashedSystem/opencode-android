@@ -129,8 +129,6 @@
     <string name="drawer_row_unsent_sending_state">Sending</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">Couldn’t request permission. Try again.</string>
-    <string name="drawer_notifications_open_settings_error">Couldn’t open Settings. Open Android Settings and choose Notifications → OpenCode.</string>
     <string name="drawer_delete_session_error">Couldn’t delete “%1$s”</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">Couldn’t delete %1$d session</item>
@@ -175,4 +173,5 @@
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">Couldn’t change notifications. Try again.</string>
 </resources>

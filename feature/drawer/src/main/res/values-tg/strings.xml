@@ -129,8 +129,6 @@
     <string name="drawer_row_unsent_sending_state">Фиристода мешавад</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">Дархости иҷозат нашуд. Аз нав кӯшиш кунед.</string>
-    <string name="drawer_notifications_open_settings_error">Кушодани танзимот нашуд. Танзимоти Android-ро кушоед ва Огоҳиҳо → OpenCode-ро интихоб кунед.</string>
     <string name="drawer_delete_session_error">Нест кардани «%1$s» нашуд</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">Нест кардани %1$d сессия нашуд</item>
@@ -175,4 +173,5 @@
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">Огоҳиҳоро тағйир додан нашуд. Аз нав кӯшиш кунед.</string>
 </resources>

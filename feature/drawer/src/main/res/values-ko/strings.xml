@@ -125,8 +125,6 @@
     <string name="drawer_row_unsent_sending_state">보내는 중</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">권한을 요청할 수 없어요. 다시 시도해 주세요.</string>
-    <string name="drawer_notifications_open_settings_error">설정을 열 수 없어요. Android 설정에서 알림 → OpenCode를 선택해 주세요.</string>
     <string name="drawer_delete_session_error">“%1$s” 세션을 삭제할 수 없어요</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="other">세션 %1$d개를 삭제할 수 없어요</item>
@@ -164,4 +162,5 @@
     <plurals name="drawer_project_show_more">
         <item quantity="other">%1$d개 더 보기</item>
     </plurals>
+    <string name="drawer_notifications_change_error">알림 설정을 변경할 수 없어요. 다시 시도해 주세요.</string>
 </resources>

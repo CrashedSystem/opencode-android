@@ -129,8 +129,6 @@
     <string name="drawer_row_unsent_sending_state">Αποστολή</string>
 
     <!-- Errors -->
-    <string name="drawer_notifications_request_error">Αδυναμία αιτήματος άδειας. Δοκιμάστε ξανά.</string>
-    <string name="drawer_notifications_open_settings_error">Αδυναμία ανοίγματος των ρυθμίσεων. Ανοίξτε τις ρυθμίσεις Android και επιλέξτε Ειδοποιήσεις → OpenCode.</string>
     <string name="drawer_delete_session_error">Αδυναμία διαγραφής του «%1$s»</string>
     <plurals name="drawer_delete_sessions_error">
         <item quantity="one">Αδυναμία διαγραφής %1$d συνεδρίας</item>
@@ -175,4 +173,5 @@
         <item quantity="one">Show %1$d more</item>
         <item quantity="other">Show %1$d more</item>
     </plurals>
+    <string name="drawer_notifications_change_error">Αδυναμία αλλαγής ειδοποιήσεων. Δοκιμάστε ξανά.</string>
 </resources>
