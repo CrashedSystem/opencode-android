@@ -169,13 +169,12 @@ internal fun HomeFeature.reduceServerEvent(state: State, event: OpenCodeServerEv
 
         is OpenCodeServerEvent.ShellStarted -> {
             val sessionID = event.shell.sessionID ?: return Reduced(state)
-            val s = state.copy(runningShellIDs = state.runningShellIDs + event.shell.id)
+            val s = state
             return Reduced(s, forwardToSession(s, sessionID, SessionFeature.Action.ShellStarted(event.shell)))
         }
 
         is OpenCodeServerEvent.ShellEnded -> {
             val s = state.copy(
-                runningShellIDs = state.runningShellIDs - event.shellID,
                 sessionSnapshots = state.sessionSnapshots.mapValues { (_, snapshot) ->
                     if (snapshot.shells.any { it.id == event.shellID }) snapshot.copy(shells = snapshot.shells.filterNot { it.id == event.shellID })
                     else snapshot

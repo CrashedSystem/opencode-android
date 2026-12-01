@@ -20,7 +20,6 @@ import androidx.core.app.NotificationManagerCompat
 object LocalSessionNotifications {
     /** One alert per kind of work, replaced in place as more of that kind finishes. */
     private const val SUBAGENT_ID = 4301
-    private const val SHELL_ID = 4302
 
     /** A subagent finished, failed or was stopped while the app was away. */
     @SuppressLint("MissingPermission")
@@ -33,23 +32,12 @@ object LocalSessionNotifications {
         post(context, SUBAGENT_ID, "subagent", sessionID, title, body, serverKey, count)
     }
 
-    /** A background shell exited while the app was away. */
-    @SuppressLint("MissingPermission")
-    fun shell(context: Context, sessionID: String, title: String, command: String, exitCode: Int?, serverKey: String?, count: Int = 1) {
-        val body = if (exitCode == null) {
-            context.resources.getQuantityString(R.plurals.system_local_shell_finished, count, count)
-        } else {
-            context.resources.getQuantityString(R.plurals.system_local_shell_finished_exit, count, count, exitCode)
-        }
-        post(context, SHELL_ID, "shell", sessionID, title, "$body\n$command".trim(), serverKey, count)
-    }
 
     /** Clears both once the app is back in front: the transcript shows what happened. */
     fun clear(context: Context) {
         val manager = NotificationManagerCompat.from(context)
         runCatching {
             manager.cancel(SUBAGENT_ID)
-            manager.cancel(SHELL_ID)
         }
     }
 
