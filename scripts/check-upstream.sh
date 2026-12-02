@@ -37,7 +37,7 @@ check() { if grep -rq -- "$2" $3 2>/dev/null; then echo "ok    $1"; else echo "G
 check "fixed debug signing"      "forkDebug"                     app/build.gradle.kts
 check "own relay host"           "indev.asuscomm.com"            feature/system/src/main/kotlin
 check "session vibration"        "setVibrationPattern"           feature/system/src/main/kotlin
-check "firebase resources"       "google_app_id"                 app/src/main/res/values/strings.xml
+check "firebase resources"       "google_app_id"                 app/src/main/res/values
 check "english+korean only"      'listOf("en", "ko")'            app/build.gradle.kts
 check "reasoning shown"          "AssistantReasoning"            server/src/main/kotlin
 check "reasoning toggle"         "showReasoning"                 core/src/main/kotlin

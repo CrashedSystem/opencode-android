@@ -20,6 +20,7 @@ fun SessionsSettingsView(store: SettingsStore) {
     val returnKeySends by remember { shared(SharedKeys.returnKeySends).flow }.collectAsState()
     val showReasoning by remember { shared(SharedKeys.showReasoning).flow }.collectAsState()
     val agentSelection by remember { shared(SharedKeys.agentSelection).flow }.collectAsState()
+    val dictation by remember { shared(SharedKeys.dictation).flow }.collectAsState()
     val defaultAgent by remember { shared(SharedKeys.defaultAgentID).flow }.collectAsState()
     val agents by remember { shared(ServerSharedKeys.knownPrimaryAgents).flow }.collectAsState()
     val send = { action: HomeSettingsFeature.Action -> store.send(SettingsFeature.Action.Settings(action)) }
@@ -43,6 +44,9 @@ fun SessionsSettingsView(store: SettingsStore) {
                 stringResource(R.string.settings_sessions_show_reasoning),
                 checked = showReasoning,
                 onCheckedChange = { send(HomeSettingsFeature.Action.ShowReasoningChanged(it)) },
+                stringResource(R.string.settings_sessions_dictation),
+                checked = dictation,
+                onCheckedChange = { send(HomeSettingsFeature.Action.DictationChanged(it)) },
             )
         }
         if (agentSelection) {
