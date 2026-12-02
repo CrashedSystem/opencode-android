@@ -84,4 +84,29 @@ class HomeWidgetDataTests {
         )
         assertEquals(listOf("waiting", "working", "idle", "unread"), server.listed.map { it.id })
     }
+
+    @Test fun refreshKeepsWhatItCantSeeAndClearsAFailedRefresh() {
+        val listed = HomeWidgetData().published(
+            "s",
+            listOf(
+                Session("ses_a", "Fix login", "shop", badge = 1, status = Status.Unread),
+                Session("ses_b", "Ship it", status = Status.Working),
+            ),
+            now = 60_000,
+        )
+        val offline = listed.refreshFailed("s", now = 90_000)
+        assertEquals(90_000L, offline.current?.refreshFailedAt)
+        assertEquals(60_000L, offline.current?.syncedAt)
+
+        val refreshed = offline.refreshed(
+            "s",
+            listOf(Session("ses_a", "Fix login", "shop"), Session("ses_b", "Ship it"), Session("ses_c", "New one", "shop", status = Status.Working)),
+            now = 120_000,
+        )
+        assertEquals(Session("ses_a", "Fix login", "shop", badge = 1, status = Status.Unread), session(refreshed))
+        assertEquals(Status.Idle, session(refreshed, "ses_b")?.status)
+        assertEquals(Session("ses_c", "New one", "shop", badge = 1, status = Status.Working), session(refreshed, "ses_c"))
+        assertEquals(0L, refreshed.current?.refreshFailedAt)
+        assertEquals(120_000L, refreshed.current?.syncedAt)
+    }
 }

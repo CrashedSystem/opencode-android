@@ -59,6 +59,8 @@ data class HomeWidgetData(
         val requests: List<Request> = emptyList(),
         /** Epoch milliseconds when the app last had this list live from the server. */
         val syncedAt: Long = 0,
+        /** Epoch milliseconds when the Sessions widget last couldn't read the list; 0 once it is live again. */
+        val refreshFailedAt: Long = 0,
     ) {
         /** Needs you first, then working, then the rest, each newest first. */
         val listed: List<Session>
@@ -82,6 +84,33 @@ data class HomeWidgetData(
         val waiting = merged.filter { it.status == Status.NeedsInput }.map { it.id }.toSet()
         val server = Server(merged, old.requests.filter { it.message.sessionID in waiting }, now)
         return copy(currentServerKey = key, servers = servers + (key to server))
+    }
+
+    /**
+     * The list as the Sessions widget read it from the server, which can't say what was read: a session
+     * still idle keeps a saved Unread or Failed status, and badge colours come from the saved list.
+     */
+    fun refreshed(key: String, sessions: List<Session>, now: Long): HomeWidgetData {
+        val saved = servers[key]?.sessions.orEmpty()
+        val byID = saved.associateBy { it.id }
+        val byProject = saved.filter { it.projectName != null }.associateBy { it.projectName }
+        val merged = sessions.map { session ->
+            val was = byID[session.id]
+            val badge = was ?: byProject[session.projectName]
+            val colored = session.copy(badge = badge?.badge)
+            val kept = was?.status == Status.Unread || was?.status == Status.Failed
+            if (was != null && kept && session.status == Status.Idle) {
+                colored.copy(status = was.status, statusAt = was.statusAt, pushKey = was.pushKey)
+            } else {
+                colored
+            }
+        }
+        return published(key, merged, now)
+    }
+
+    fun refreshFailed(key: String, now: Long): HomeWidgetData {
+        val server = servers[key] ?: return this
+        return copy(servers = servers + (key to server.copy(refreshFailedAt = now)))
     }
 
     /** A permission, question, finished or failed push. */
