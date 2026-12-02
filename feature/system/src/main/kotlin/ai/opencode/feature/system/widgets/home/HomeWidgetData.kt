@@ -48,6 +48,8 @@ data class HomeWidgetData(
         /** The server's push ref, which a reply is sent through. */
         val ref: String,
         val message: PushMessage,
+        /** A widget button was tapped and its reply hasn't been sent or failed yet. */
+        val answering: Boolean = false,
     )
 
     @Serializable
@@ -123,6 +125,13 @@ data class HomeWidgetData(
                 }
             }
             server.copy(sessions = sessions, requests = requests)
+        },
+    )
+
+    /** Marks the request with [key] as being answered, or not any more. */
+    fun answering(key: String, on: Boolean): HomeWidgetData = copy(
+        servers = servers.mapValues { (_, server) ->
+            server.copy(requests = server.requests.map { if (it.key == key) it.copy(answering = on) else it })
         },
     )
 
