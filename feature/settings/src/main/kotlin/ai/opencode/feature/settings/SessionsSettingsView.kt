@@ -44,6 +44,8 @@ fun SessionsSettingsView(store: SettingsStore) {
                 stringResource(R.string.settings_sessions_show_reasoning),
                 checked = showReasoning,
                 onCheckedChange = { send(HomeSettingsFeature.Action.ShowReasoningChanged(it)) },
+            )
+            SettingsToggleRow(
                 stringResource(R.string.settings_sessions_dictation),
                 checked = dictation,
                 onCheckedChange = { send(HomeSettingsFeature.Action.DictationChanged(it)) },
