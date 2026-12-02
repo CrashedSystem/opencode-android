@@ -6,11 +6,11 @@ import ai.opencode.feature.settings.whatsnew.WhatsNewEntry
 import ai.opencode.feature.settings.whatsnew.WhatsNewEntry.Companion.smaller
 import ai.opencode.feature.settings.whatsnew.WhatsNewShipped
 
-internal val WhatsNewShipped.welcomePreview: WhatsNewEntry
+internal val WhatsNewShipped.resonanceOnboarding: WhatsNewEntry
     get() = smaller(
-        id = "welcome-preview",
-        day = "2026-10-28",
-        title = localized(R.string.settings_whatsnew_entry_welcome_preview_title),
-        symbol = "hand.wave",
-        summary = localized(R.string.settings_whatsnew_entry_welcome_preview_summary),
+        id = "resonance-onboarding",
+        day = "2026-12-01",
+        title = localized(R.string.settings_whatsnew_entry_resonance_onboarding_title),
+        symbol = "qrcode.viewfinder",
+        summary = localized(R.string.settings_whatsnew_entry_resonance_onboarding_summary),
     )
