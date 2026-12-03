@@ -104,6 +104,12 @@ data class DrawerListRow(
     /** The row's project among every listed server's. */
     val groupID: String? get() = project?.let { if (remote) server.persistenceID + "|" + it.id else it.id }
 
+    /**
+     * The project's tile, when it says something: a real project, not the computer's home folder.
+     * A session that landed in `~` has no project to name, so a lettered tile there is noise.
+     */
+    val projectTile: OpenCodeProject? get() = project?.takeUnless { it.isHomeFolder }
+
     /** TalkBack's state for the row. */
     val accessibilityValue: String
         get() {
