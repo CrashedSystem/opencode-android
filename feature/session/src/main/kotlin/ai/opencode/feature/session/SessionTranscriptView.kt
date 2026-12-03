@@ -175,7 +175,7 @@ fun SessionTranscriptView(
     val reducedMotion = rememberReduceMotion()
     val hour24 = remember(context) { DateFormat.is24HourFormat(context) }
     val cache = remember { SessionTranscriptView.ProjectionCache() }
-    val showsReasoning by remember { shared(SharedKeys.showReasoning).flow }.collectAsState()
+    val showsReasoning by remember { shared(SharedKeys.showThinking).flow }.collectAsState()
 
     // iOS projects in `body`: here once per state change, off the cache, so a keystroke that
     // changes nothing the list draws reuses every list and the configuration compares equal.

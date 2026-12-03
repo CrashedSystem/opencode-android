@@ -243,7 +243,7 @@ internal fun transcriptItems(message: MessagePayload): List<OpenCodeTranscriptIt
                     val partID = "${message.id}-reasoning-$reasoningOrdinal"
                     reasoningOrdinal += 1
                     val text = part.text?.trimmedWhitespace()?.nonEmpty ?: return@mapNotNull null
-                    OpenCodeTranscriptItem.AssistantReasoning(partID, text, completed = part.time?.completed != null)
+                    OpenCodeTranscriptItem.Reasoning(partID, text)
                 }
                 "tool" -> {
                     val partID = "${message.id}-tool-${part.id ?: "unknown"}"

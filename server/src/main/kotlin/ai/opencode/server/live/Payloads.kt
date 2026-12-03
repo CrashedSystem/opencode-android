@@ -1,5 +1,7 @@
 package ai.opencode.server.live
 
+import ai.opencode.core.sharing.SharedKeys
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.strings.localized
 import ai.opencode.server.ConnectionRoute
 import ai.opencode.server.OpenCodeServer
@@ -540,12 +542,9 @@ internal data class ContentPartPayload(
                     state = c.opt("state", ToolStatePayload::decode),
                     time = c.opt("time") { WireJson.decodeFromJsonElement(PartTime.serializer(), it) },
                 )
-                // Reasoning text is carried like a text part; the transcript shows it in its own
-                // collapsible block. Encrypted reasoning state stays unread.
                 "reasoning" -> ContentPartPayload(
                     type,
-                    text = c.opt("text") { it.str() },
-                    time = c.opt("time") { WireJson.decodeFromJsonElement(PartTime.serializer(), it) },
+                    text = if (shared(SharedKeys.showThinking).value) c.opt("text") { it.str() } else null,
                 )
                 else -> ContentPartPayload(type)
             }

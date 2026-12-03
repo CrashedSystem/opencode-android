@@ -1,8 +1,12 @@
 package ai.opencode.server
 
 import ai.opencode.core.dependencies.ImmediateClock
+import ai.opencode.core.dependencies.withDependencies
 import ai.opencode.core.diagnostics.DiagnosticsEvent
 import ai.opencode.core.diagnostics.DiagnosticsRecorder
+import ai.opencode.core.sharing.SharedKeys
+import ai.opencode.core.sharing.SharedStore
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.server.live.ACTIVE_ANCESTRY_CONCURRENCY
 import ai.opencode.server.live.OpenCodeReadCache
@@ -912,6 +916,30 @@ class OpenCodeClientDecodingTests {
     }
 
     @Test
+    fun decodesThoughtsOnlyWhileThinkingIsShown() {
+        val page = """
+            {"data":[
+              {"id":"msg_a","type":"assistant","content":[
+                {"type":"reasoning","text":"","state":{"reasoningEncryptedContent":"opaque"}},
+                {"type":"reasoning","text":" Check the tests first. "},
+                {"type":"text","text":"Done"}
+              ]}
+            ]}
+        """.trimIndent()
+        assertEquals(listOf("msg_a-text-0"), decode(page).map { it.id })
+        withDependencies({ this[SharedStore] = SharedStore.inMemory() }) {
+            shared(SharedKeys.showThinking).set(true)
+            assertEquals(
+                listOf(
+                    OpenCodeTranscriptItem.Reasoning("msg_a-reasoning-1", "Check the tests first."),
+                    OpenCodeTranscriptItem.AssistantMarkdown("msg_a-text-0", "Done"),
+                ),
+                decode(page),
+            )
+        }
+    }
+
+    @Test
     fun decodesDetailedToolStatesAndShellOutput() {
         val items = decode(
             """
@@ -930,8 +958,8 @@ class OpenCodeClientDecodingTests {
         assertEquals(5, items.size)
         // Reasoning used to be dropped; it is now carried as its own item before the tools.
         assertEquals(
-            OpenCodeTranscriptItem.AssistantReasoning("msg_assistant-reasoning-0", "Thinking", completed = false),
-            items.firstOrNull { it is OpenCodeTranscriptItem.AssistantReasoning },
+            OpenCodeTranscriptItem.Reasoning("msg_assistant-reasoning-0", "Thinking", inProgress = true),
+            items.firstOrNull { it is OpenCodeTranscriptItem.Reasoning },
         )
         val calls = toolCalls(items)
         val shell = calls.firstOrNull { it.callID == "sh_1" }

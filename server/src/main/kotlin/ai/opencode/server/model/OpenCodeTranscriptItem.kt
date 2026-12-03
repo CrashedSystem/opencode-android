@@ -156,7 +156,7 @@ sealed interface OpenCodePromptSource {
 @Serializable
 sealed interface OpenCodeTranscriptItem {
     val id: String
-    val isInProgressText: Boolean get() = this is AssistantMarkdown && inProgress
+    val isInProgressText: Boolean get() = (this is AssistantMarkdown && inProgress) || (this is Reasoning && inProgress)
 
     /** [source] is set when an agent sent it. */
     @Serializable @SerialName("userText")
@@ -179,17 +179,9 @@ sealed interface OpenCodeTranscriptItem {
     @Serializable @SerialName("assistantMarkdown")
     data class AssistantMarkdown(override val id: String, val text: String, val inProgress: Boolean = false) : OpenCodeTranscriptItem
 
-    /**
-     * The model's own reasoning for one step, as the provider streamed it. Shown in a block that
-     * starts collapsed: it is long, and it is not the answer. [completed] is false while the step
-     * still streams, so the open block keeps growing rather than re-mounting.
-     */
-    @Serializable @SerialName("assistantReasoning")
-    data class AssistantReasoning(
-        override val id: String,
-        val text: String,
-        val completed: Boolean = false,
-    ) : OpenCodeTranscriptItem
+    /** One thought's trimmed, non-empty text. Decoded only while Show Thinking is on. */
+    @Serializable @SerialName("reasoning")
+    data class Reasoning(override val id: String, val text: String, val inProgress: Boolean = false) : OpenCodeTranscriptItem
 
     @Serializable @SerialName("tool")
     data class Tool(override val id: String, val call: OpenCodeToolCall) : OpenCodeTranscriptItem

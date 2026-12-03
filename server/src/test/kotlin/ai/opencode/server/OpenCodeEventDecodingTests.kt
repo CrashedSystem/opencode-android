@@ -1,5 +1,9 @@
 package ai.opencode.server
 
+import ai.opencode.core.dependencies.withDependencies
+import ai.opencode.core.sharing.SharedKeys
+import ai.opencode.core.sharing.SharedStore
+import ai.opencode.core.sharing.shared
 import ai.opencode.core.testing.TestIsolationRule
 import ai.opencode.server.OpenCodeLiveContentEvent.ReasoningDelta
 import ai.opencode.server.OpenCodeLiveContentEvent.ReasoningEnded
@@ -214,15 +218,32 @@ class OpenCodeEventDecodingTests {
     }
 
     @Test
-    fun reasoningFramesDecodeWithTheirText() {
+    fun reasoningFramesDecodeWithoutTheirText() {
         val thinking = "hmm ".repeat(10_000)
         val cases = listOf(
-            Triple("session.reasoning.delta", "delta", ReasoningDelta("m", 2, thinking)),
+            Triple("session.reasoning.delta", "delta", ReasoningDelta("m", 2)),
             Triple("session.reasoning.ended", "text", ReasoningEnded("m", 2)),
         )
         for ((type, key, event) in cases) {
             val frame = "{\"type\":\"$type\",\"data\":{\"sessionID\":\"s\",\"assistantMessageID\":\"m\",\"ordinal\":2,\"$key\":\"$thinking\"}}"
             assertEquals(OpenCodeServerEvent.ContentBatch("s", listOf(event)), decodeStreamFrame(frame))
+        }
+    }
+
+    @Test
+    fun reasoningFramesCarryTheirTextWhileThinkingIsShown() {
+        val delta = "{\"type\":\"session.reasoning.delta\",\"data\":{\"sessionID\":\"s\",\"assistantMessageID\":\"m\",\"ordinal\":2,\"delta\":\"hm\"}}"
+        val end = "{\"type\":\"session.reasoning.ended\",\"data\":{\"sessionID\":\"s\",\"assistantMessageID\":\"m\",\"ordinal\":2,\"text\":\"hmm\"}}"
+        withDependencies({ this[SharedStore] = SharedStore.inMemory() }) {
+            shared(SharedKeys.showThinking).set(true)
+            val streamed = ReasoningDelta("m", 2, "hm")
+            val ended = ReasoningEnded("m", 2, "hmm")
+            assertEquals(OpenCodeServerEvent.ContentBatch("s", listOf(streamed)), decodeStreamFrame(delta))
+            assertEquals(OpenCodeServerEvent.ContentBatch("s", listOf(ended)), decodeStreamFrame(end))
+            assertEquals("m-reasoning-2", streamed.transcriptItemID)
+            assertEquals("m-reasoning-2", ended.transcriptItemID)
+            assertNull(ReasoningDelta("m", 2).transcriptItemID)
+            assertNull(ReasoningEnded("m", 2).transcriptItemID)
         }
     }
 
@@ -234,8 +255,10 @@ class OpenCodeEventDecodingTests {
                 TextDelta("m", 0, "Hel"),
                 TextDelta("m", 0, "lo"),
                 TextDelta("m", 1, "Other part"),
-                ReasoningDelta("m", 0, "thin"),
-                ReasoningDelta("m", 0, "king"),
+                ReasoningDelta("m", 0),
+                ReasoningDelta("m", 0),
+                ReasoningDelta("m", 1, "Hm"),
+                ReasoningDelta("m", 1, "m"),
                 ToolInputDelta("m", "t", "{\"a\""),
             ),
         )
@@ -253,7 +276,8 @@ class OpenCodeEventDecodingTests {
             listOf(
                 TextDelta("m", 0, "Hello"),
                 TextDelta("m", 1, "Other part"),
-                ReasoningDelta("m", 0, "thinking"),
+                ReasoningDelta("m", 0),
+                ReasoningDelta("m", 1, "Hmm"),
                 ToolInputDelta("m", "t", "{\"a\":1}"),
                 ToolInputDelta("m", "u", "{}"),
                 TextDelta("m", 0, "!"),

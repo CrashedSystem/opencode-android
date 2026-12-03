@@ -378,7 +378,7 @@ internal fun SessionFeature.applyAuthoritative(
             // Reasoning and text share `liveText`; restoring every entry as Markdown turned a
             // finished step's reasoning into a plain reply row.
             val upsert = if (SessionFeature.isReasoningPartID(id)) {
-                val finished = (rows.firstOrNull { it.id == id } as? OpenCodeTranscriptItem.AssistantReasoning)?.completed == true
+                val finished = (rows.firstOrNull { it.id == id } as? OpenCodeTranscriptItem.Reasoning)?.inProgress == false
                 upsertLiveReasoning(id, text, completed = finished, items = rows)
             } else {
                 upsertLiveTextChange(id, text, streaming = true, items = rows)

@@ -48,8 +48,8 @@ check "own relay host"         "indev.asuscomm.com"         feature/system/src/m
 check "session vibration"      "setVibrationPattern"        feature/system/src/main/kotlin
 check "firebase resources"     "google_app_id"              app/src/main/res/values/strings.xml
 check "english+korean only"    'listOf("en", "ko")'         app/build.gradle.kts
-check "reasoning shown"        "AssistantReasoning"         server/src/main/kotlin
-check "reasoning toggle"       "showReasoning"              core/src/main/kotlin
+check "reasoning shown"        "OpenCodeTranscriptItem.Reasoning"         server/src/main/kotlin
+check "reasoning toggle"       "showThinking"              core/src/main/kotlin
 check "project groups"         "collapsedProjectIDs"        feature/drawer/src/main/kotlin
 check "group show more"        "GROUP_ROWS_SHOWN"           feature/drawer/src/main/kotlin
 [ "$missing" -gt 0 ] && echo "WARNING: $missing fork feature(s) missing after the merge"

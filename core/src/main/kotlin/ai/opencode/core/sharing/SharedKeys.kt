@@ -1,7 +1,12 @@
 package ai.opencode.core.sharing
 
+import ai.opencode.core.R
+import ai.opencode.core.strings.localized
+import androidx.annotation.StringRes
 import java.time.Instant
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
@@ -32,8 +37,12 @@ object SharedKeys {
      */
     val returnKeySends = SharedKey.appStorage("return-key-sends", false)
 
-    /** Whether a reply's reasoning blocks are shown in the transcript. On by default. */
-    val showReasoning = SharedKey.appStorage("show-reasoning", true)
+    /** Settings › Sessions › Show Thinking: the transcript shows the model's thoughts. On by default in this fork. */
+    val showThinking = SharedKey.appStorage("show-thinking", true)
+
+    /** Settings › Sessions › Verbosity. [TranscriptVerbosity.Low] by default. */
+    val transcriptVerbosity = SharedKey.appStorage("transcript-verbosity", TranscriptVerbosity.Low)
+
     /** Settings › Sessions › Dictation: the composer shows the mic. On by default. */
     val dictation = SharedKey.appStorage("dictation", true)
 
@@ -44,7 +53,7 @@ object SharedKeys {
     val voiceModeEnabled = SharedKey.appStorage("voice-mode-enabled", false)
 
     /** Developer Mode: upload voice calls and traces to the log server. Off by default. Keeps the voice-only switch's key. */
-    val developerMode = SharedKey.appStorage("developer-mode", false)
+    val developerMode = SharedKey.appStorage("voice-call-uploads", false)
 
     /** Demo Mode: voice calls play as media so a recording captures them. Off by default. */
     val voiceDemoMode = SharedKey.appStorage("voice-demo-mode", false)
@@ -116,6 +125,28 @@ object SharedKeys {
 
     /** Recently picked models (`model.id`), most recent first. */
     val recentModelIDs = SharedKey.fileStorage<List<String>>(FileDirectory.Documents, "recent-models.json", emptyList())
+
+    /** Sessions opened and not closed since, the last opened first, keyed as the pins are. */
+    val openSessionKeys = SharedKey.fileStorage<List<String>>(FileDirectory.Documents, "open-sessions.json", emptyList())
+
+    /** The drawer keeps opened sessions in an Open section. */
+    val sessionListShowsOpen = SharedKey.appStorage("session-list-shows-open", true)
+
+    val sessionListGrouping = SharedKey.appStorage("session-list-grouping", SessionListGrouping.None)
+
+    /** The saved servers (by `persistenceID`) whose sessions the drawer leaves out while another is in use. */
+    val sessionListHiddenServerIDs = SharedKey.appStorage<Set<String>>("session-list-hidden-servers", emptySet())
+}
+
+/** How the drawer groups the sessions under Pinned and Open. */
+@Serializable
+enum class SessionListGrouping(@StringRes private val titleRes: Int) {
+    @SerialName("none") None(R.string.core_session_list_grouping_none_title),
+    @SerialName("date") Date(R.string.core_session_list_grouping_date_title),
+    @SerialName("project") Project(R.string.core_session_list_grouping_project_title),
+    ;
+
+    val title: String get() = localized(titleRes)
 }
 
 /** ISO-8601 instants, for keys that store dates. */

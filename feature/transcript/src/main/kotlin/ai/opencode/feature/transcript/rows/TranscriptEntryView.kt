@@ -120,7 +120,7 @@ private fun ItemView(entry: TranscriptEntry, item: OpenCodeTranscriptItem, rowID
             }
         }
 
-        is OpenCodeTranscriptItem.AssistantReasoning -> ReasoningView(item.id, item.text, item.completed)
+        is OpenCodeTranscriptItem.Reasoning -> ReasoningView(item.id, item.text, completed = !item.inProgress)
 
         is OpenCodeTranscriptItem.Tool -> ToolView(entry, item.id, item.call, props.subagents)
         is OpenCodeTranscriptItem.Compaction ->
