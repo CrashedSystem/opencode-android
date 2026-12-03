@@ -1,6 +1,7 @@
 package ai.opencode.feature.transcript.rows
 
 import ai.opencode.core.sharing.TranscriptVerbosity
+import ai.opencode.feature.media.DiffPreviewLines
 import ai.opencode.feature.transcript.TranscriptDisclosureState
 import ai.opencode.server.model.OpenCodeJSONValue
 import ai.opencode.server.model.OpenCodeQuestion
@@ -120,6 +121,54 @@ class InlineRowsTests {
         assertNull(InlineToolRow.detail(plain))
     }
 
+    @Test fun aScriptIsTheCallsItMadeThenTheFilesItChanged() {
+        fun obj(vararg pairs: Pair<String, OpenCodeJSONValue>) = OpenCodeJSONValue.Object(mapOf(*pairs))
+        fun inner(tool: String, status: String, vararg input: Pair<String, OpenCodeJSONValue>) =
+            obj("tool" to str(tool), "status" to str(status), "input" to obj(*input))
+        fun script(status: OpenCodeToolCall.Status = OpenCodeToolCall.Status.Completed, vararg metadata: Pair<String, OpenCodeJSONValue>) =
+            tool("x", call("execute", mapOf("code" to str("…")), status).copy(output = listOf("boom"), metadata = mapOf(*metadata)))
+        fun calls(vararg values: OpenCodeJSONValue) = "toolCalls" to OpenCodeJSONValue.Array(values.toList())
+        fun shown(item: OpenCodeTranscriptItem) = InlineToolRow.flattened(listOf(item)).map { (it as OpenCodeTranscriptItem.Tool).call }
+
+        val poll = inner("shell", "completed", "command" to str("gh pr checks"))
+        val done = script(
+            OpenCodeToolCall.Status.Completed,
+            calls(poll, poll, inner("read", "completed", "path" to str("a.kt")), inner("edit", "completed", "path" to str("a.kt"))),
+            "files" to OpenCodeJSONValue.Array(listOf(obj("file" to str("src/a.kt"), "patch" to str("@@ -1 +1 @@\n-a\n+b")))),
+        )
+        val rows = InlineToolRow.rows(InlineToolRow.flattened(listOf(done)))
+        assertEquals(listOf("Shell", "Read", "Edit"), rows.map(InlineToolRow::name))
+        assertEquals(listOf("gh pr checks", "a.kt", "a.kt"), rows.map(InlineToolRow::detail))
+        assertEquals(listOf(2, null, null), rows.map(InlineToolRow::repeatCount))
+        assertEquals(listOf(OpenCodeToolCall.FileChange("src/a.kt", "@@ -1 +1 @@\n-a\n+b")), shown(done).last().fileChanges)
+        assertEquals(emptyList<String>(), shown(done).first().output)
+        assertEquals("Used 3 tools", InlineToolGroupHeader(InlineToolRow.flattened(listOf(done))).title)
+
+        val change = obj("file" to str("src/a.kt"), "patch" to str("@@ -1 +1 @@\n-a\n+b"))
+        val running = script(
+            OpenCodeToolCall.Status.Running,
+            calls(inner("edit", "completed", "path" to str("a.kt")), poll, inner("edit", "running", "path" to str("b.kt"))),
+            "files" to OpenCodeJSONValue.Array(listOf(change, obj("file" to str("notes.md")))),
+        )
+        val live = InlineToolRow.flattened(listOf(running)).map { it as OpenCodeTranscriptItem.Tool }
+        assertEquals("A changed file stays where its edit was", listOf("x:call:0", "x:call:1", "x:call:2", "x:file:1"), live.map { it.id })
+        assertEquals(listOf("edit", "shell", "edit", "edit"), live.map { it.call.name })
+        assertEquals(listOf("src/a.kt", null, "b.kt", "notes.md"), live.map { it.call.inputPath })
+        assertEquals(OpenCodeToolCall.Status.Running, live[2].call.status)
+
+        val failedCall = shown(script(OpenCodeToolCall.Status.Error, calls(inner("shell", "error", "command" to str("npm test")))))
+        assertEquals(listOf("exit 101"), failedCall.map(OpenCodeToolCall::error))
+        val thrown = shown(script(OpenCodeToolCall.Status.Error, calls(inner("read", "completed", "path" to str("a.kt")))))
+        assertEquals(listOf("read" to null, "execute" to "exit 101"), thrown.map { it.name to it.error })
+
+        val writing = script(OpenCodeToolCall.Status.Streaming, calls(poll))
+        assertEquals(listOf(writing), InlineToolRow.flattened(listOf(writing)))
+        val busy = script(OpenCodeToolCall.Status.Completed, calls(*Array(11) { inner("read", "completed", "path" to str("$it.kt")) }))
+        assertEquals(listOf(busy), InlineToolRow.flattened(listOf(busy)))
+        val plain = script()
+        assertEquals(listOf(plain), InlineToolRow.flattened(listOf(plain)))
+    }
+
     @Test fun skillNamesTheSkill() {
         assertEquals("chat-ops", InlineToolRow.detail(call("skill", mapOf("id" to str("chat-ops")))))
         assertEquals("release-notes", InlineToolRow.detail(call("skill", mapOf("name" to str("release-notes")))))
@@ -215,14 +264,24 @@ class InlineRowsTests {
     @Test fun shellEditsAndThoughtsStartOpenAtHighVerbosity() {
         val rows = InlineToolRow.rows(listOf(
             OpenCodeTranscriptItem.Reasoning("m-reasoning-0", "Checking the tests"),
-            tool("t1", call("shell")),
-            tool("t2", call("edit")),
+            tool("t1", call("shell").copy(output = listOf("ok"))),
+            tool("t2", call("edit").copy(metadata = mapOf("files" to OpenCodeJSONValue.Array(listOf(OpenCodeJSONValue.Object(mapOf("file" to str("a.kt"), "patch" to str("@@ -1 +1 @@\n-a\n+b")))))))),
             tool("t3", call("grep")),
             read("r1", "a.md"),
+            tool("t4", call("shell")),
+            tool("t5", call("edit")),
+            tool("t6", call("edit", mapOf("oldString" to str("a"), "newString" to str("b")))),
         ))
-        assertEquals(listOf(true, true, true, false, false), rows.map { it.startsOpen(TranscriptVerbosity.High) })
-        assertEquals(List(5) { false }, rows.map { it.startsOpen(TranscriptVerbosity.Medium) })
-        assertEquals(List(5) { false }, rows.map { it.startsOpen(TranscriptVerbosity.Low) })
+        assertEquals(listOf(true, true, true, false, false, false, false, true), rows.map { it.startsOpen(TranscriptVerbosity.High) })
+        assertEquals(List(8) { false }, rows.map { it.startsOpen(TranscriptVerbosity.Medium) })
+        assertEquals(List(8) { false }, rows.map { it.startsOpen(TranscriptVerbosity.Low) })
+    }
+
+    @Test fun anEditWithNoPatchIsADiffOfItsTwoStrings() {
+        val lines = DiffPreviewLines.replacement("fun a() {\n    x += 1\n}", "fun a() {\n    if (ok) x += 1\n}")
+        assertEquals(listOf(" fun a() {", "-    x += 1", "+    if (ok) x += 1", " }"), lines.map { it.text })
+        assertEquals(listOf("+a"), DiffPreviewLines.replacement("", "a").map { it.text })
+        assertEquals(listOf(" a", "-b"), DiffPreviewLines.replacement("a\nb", "a").map { it.text })
     }
 
     @Test fun aTapFlipsARowFromHowItStarts() {

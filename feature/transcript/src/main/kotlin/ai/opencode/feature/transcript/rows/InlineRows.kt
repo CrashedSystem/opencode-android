@@ -67,17 +67,114 @@ data class InlineToolRow(
 
     val isDenied: Boolean get() = (kind as? Kind.Tool)?.call?.decline != null
 
-    /** Whether the row starts with its detail open at [verbosity]: shell commands, edits and thoughts at High. */
+    /** How many times in a row a Code Mode script made this call, when more than once. */
+    val repeatCount: Int?
+        get() = ((kind as? Kind.Tool)?.call?.metadata?.get(REPEAT_COUNT) as? OpenCodeJSONValue.Number)?.value?.toInt()
+
+    /** Whether the row starts with its detail open at [verbosity]: shell output, file changes and thoughts at High. */
     fun startsOpen(verbosity: TranscriptVerbosity): Boolean {
         if (verbosity != TranscriptVerbosity.High) return false
         return when (kind) {
-            is Kind.Tool -> kind.call.isShell || kind.call.isEdit
+            is Kind.Tool -> {
+                val call = kind.call
+                if (call.isShell) call.output.isNotEmpty() || call.error != null
+                else call.isEdit && (call.fileChanges.any { it.patch != null } || call.input.obj?.get("oldString") != null || call.name == "write" || call.error != null)
+            }
             is Kind.Thought -> true
             is Kind.Reads, is Kind.Notice -> false
         }
     }
 
     companion object {
+        private const val REPEAT_COUNT = "repeatCount"
+
+        private const val FLATTEN_LIMIT = 10
+
+        /**
+         * A Code Mode script as the tools it called. An edit that changed a file becomes that file's
+         * Edit where the call was, and changes no call accounts for follow the calls. A script still
+         * being written, with no calls, or with more than [FLATTEN_LIMIT] different ones stays one
+         * Execute item.
+         */
+        fun flattened(items: List<OpenCodeTranscriptItem>): List<OpenCodeTranscriptItem> {
+            val result = mutableListOf<OpenCodeTranscriptItem>()
+            for (item in items) {
+                val script = (item as? OpenCodeTranscriptItem.Tool)?.call
+                val calls = if (script == null) emptyList() else scriptCalls(script)
+                if (script == null || calls.isEmpty() || calls.size > FLATTEN_LIMIT) {
+                    result += item
+                    continue
+                }
+                val failed = script.status == OpenCodeToolCall.Status.Error || script.metadata["error"] == OpenCodeJSONValue.Bool(true)
+                val error = if (failed) script.error ?: script.output.joinToString("\n").trim().nonEmpty else null
+                val lastFailed = calls.last().status == OpenCodeToolCall.Status.Error
+                val files = script.fileChanges
+                val placed = BooleanArray(files.size)
+                for ((index, call) in calls.withIndex()) {
+                    val id = "${item.id}:call:$index"
+                    if (files.isNotEmpty() && call.isEdit && call.status == OpenCodeToolCall.Status.Completed) {
+                        val match = files.indices.firstOrNull { !placed[it] && samePath(files[it].path, call.inputPath) } ?: continue
+                        placed[match] = true
+                        result += OpenCodeTranscriptItem.Tool(id, script.change(files[match]))
+                        continue
+                    }
+                    val shown = if (index == calls.lastIndex && lastFailed) call.copy(error = error) else call
+                    result += OpenCodeTranscriptItem.Tool(id, shown)
+                }
+                for ((index, file) in files.withIndex()) {
+                    if (!placed[index]) result += OpenCodeTranscriptItem.Tool("${item.id}:file:$index", script.change(file))
+                }
+                if (error != null && !lastFailed) {
+                    val thrown = script.inner("execute", OpenCodeToolCall.Status.Error, OpenCodeJSONValue.Object(emptyMap())).copy(error = error)
+                    result += OpenCodeTranscriptItem.Tool("${item.id}:error", thrown)
+                }
+            }
+            return result
+        }
+
+        private fun OpenCodeToolCall.change(file: OpenCodeToolCall.FileChange): OpenCodeToolCall =
+            inner(
+                "edit",
+                OpenCodeToolCall.Status.Completed,
+                OpenCodeJSONValue.Object(mapOf("path" to OpenCodeJSONValue.Str(file.path))),
+                mapOf("files" to OpenCodeJSONValue.Array(listOf(OpenCodeJSONValue.Object(listOfNotNull(
+                    "file" to OpenCodeJSONValue.Str(file.path),
+                    file.patch?.let { "patch" to OpenCodeJSONValue.Str(it) },
+                ).toMap())))),
+            )
+
+        private fun samePath(file: String, input: String?): Boolean =
+            input != null && (file == input || file.endsWith("/$input") || input.endsWith("/$file"))
+
+        private fun scriptCalls(script: OpenCodeToolCall): List<OpenCodeToolCall> {
+            if (script.name != "execute" || script.status == OpenCodeToolCall.Status.Streaming) return emptyList()
+            val values = (script.metadata["toolCalls"] as? OpenCodeJSONValue.Array)?.values ?: return emptyList()
+            val calls = mutableListOf<OpenCodeToolCall>()
+            var repeats = 1
+            for (value in values) {
+                val name = value.obj?.get("tool")?.string ?: continue
+                val status = OpenCodeToolCall.Status.tool(value.obj?.get("status")?.string)
+                val input = value.obj?.get("input") as? OpenCodeJSONValue.Object ?: OpenCodeJSONValue.Object(emptyMap())
+                val last = calls.lastOrNull()
+                if (last != null && last.name == name && last.input == input) {
+                    repeats += 1
+                    val merged = if (last.status == OpenCodeToolCall.Status.Running) last.status else status
+                    calls[calls.lastIndex] = last.copy(status = merged, metadata = mapOf(REPEAT_COUNT to OpenCodeJSONValue.Number(repeats.toDouble())))
+                    continue
+                }
+                repeats = 1
+                calls += script.inner(name, status, input)
+            }
+            return calls
+        }
+
+        private fun OpenCodeToolCall.inner(
+            name: String,
+            status: OpenCodeToolCall.Status,
+            input: OpenCodeJSONValue,
+            metadata: Map<String, OpenCodeJSONValue> = emptyMap(),
+        ) = copy(name = name, status = status, input = input, output = emptyList(), error = null, errorType = null, metadata = metadata, images = null, videos = null)
+
         /**
          * The group's rows in order. Back-to-back reads merge, so only a failed read keeps its
          * own row.
