@@ -1,11 +1,14 @@
 package ai.opencode.feature.transcript.rows
 
+import ai.opencode.core.sharing.TranscriptVerbosity
+import ai.opencode.feature.transcript.TranscriptDisclosureState
 import ai.opencode.server.model.OpenCodeJSONValue
 import ai.opencode.server.model.OpenCodeQuestion
 import ai.opencode.server.model.OpenCodeToolCall
 import ai.opencode.server.model.OpenCodeTranscriptItem
 import ai.opencode.server.model.TranscriptNoticeKind
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -63,6 +66,7 @@ class InlineRowsTests {
         assertEquals("A lone thought reads as its row", "Thought" to "Checking the build", alone.title to alone.detail)
         assertEquals("The row already shows a summary's title", "The cache looks stale.", InlineToolRow.thoughtBody(thoughts[0].text))
         assertEquals("Run it again.", InlineToolRow.thoughtBody(thoughts[1].text))
+        assertEquals("A title still arriving isn't the thought", listOf("", "", "Next"), listOf("**Checking the", "**Checking the build**", "**Checking the build**\n\nNext").map { InlineToolRow.thoughtBody(it, inProgress = true) })
         val streaming = InlineToolRow.rows(listOf(thoughts[1].copy(inProgress = true)))
         assertTrue("A thought still arriving reads as running", streaming[0].isRunning && !rows[2].isRunning)
         assertEquals("Thinking", streaming[0].name)
@@ -72,16 +76,18 @@ class InlineRowsTests {
         assertTrue(titled.isRunning)
     }
 
-    @Test fun failedOrRunningReadsKeepTheirOwnRows() {
+    @Test fun failedReadsKeepTheirOwnRows() {
         val rows = InlineToolRow.rows(listOf(
             read("r1", "a.md"),
             read("r2", "missing.md", status = OpenCodeToolCall.Status.Error),
             read("r3", "b.md"),
             read("r4", "c.md", status = OpenCodeToolCall.Status.Running),
         ))
-        assertEquals(listOf("r1", "r2", "r3", "r4"), rows.map { it.id })
+        assertEquals(listOf("r1", "r2", "r3"), rows.map { it.id })
         assertTrue(rows[1].isFailed && !rows[1].isRunning)
-        assertTrue(rows[3].isRunning && !rows[3].isFailed)
+        assertEquals("A running read joins the row it will end up in", listOf("r3", "r4"), rows[2].memberIDs)
+        assertEquals("b.md, c.md", rows[2].detail)
+        assertTrue(rows[2].isRunning && !rows[2].isFailed)
     }
 
     @Test fun noticesStayInPlaceBetweenTools() {
@@ -204,6 +210,34 @@ class InlineRowsTests {
         assertEquals("Used 1 tool", InlineToolGroupHeader(listOf(tool("t1", call("shell", status = OpenCodeToolCall.Status.Running, startedAt = start)))).spoken)
         assertEquals("Used 1 tool", InlineToolGroupHeader(listOf(read("r1", "a.md"))).title)
         assertEquals("Shell finished", InlineToolGroupHeader(listOf(shellFinished)).title)
+    }
+
+    @Test fun shellEditsAndThoughtsStartOpenAtHighVerbosity() {
+        val rows = InlineToolRow.rows(listOf(
+            OpenCodeTranscriptItem.Reasoning("m-reasoning-0", "Checking the tests"),
+            tool("t1", call("shell")),
+            tool("t2", call("edit")),
+            tool("t3", call("grep")),
+            read("r1", "a.md"),
+        ))
+        assertEquals(listOf(true, true, true, false, false), rows.map { it.startsOpen(TranscriptVerbosity.High) })
+        assertEquals(List(5) { false }, rows.map { it.startsOpen(TranscriptVerbosity.Medium) })
+        assertEquals(List(5) { false }, rows.map { it.startsOpen(TranscriptVerbosity.Low) })
+    }
+
+    @Test fun aTapFlipsARowFromHowItStarts() {
+        val kind = TranscriptDisclosureState.Kind.Tools
+        val state = TranscriptDisclosureState(TranscriptVerbosity.High)
+        assertTrue(state.isOpen(kind, "t1", startsOpen = true))
+        assertFalse(state.isOpen(kind, "t2", startsOpen = false))
+
+        state.toggle(kind, "t1", entryID = "e", startsOpen = true)
+        state.toggle(kind, "t2", entryID = "e", startsOpen = false)
+        assertFalse(state.isOpen(kind, "t1", startsOpen = true))
+        assertTrue(state.isOpen(kind, "t2", startsOpen = false))
+
+        state.setOpen(kind, "t1", open = true, startsOpen = true)
+        assertTrue(state.isOpen(kind, "t1", startsOpen = true))
     }
 
     @Test fun declinedCallsAreNotFailures() {

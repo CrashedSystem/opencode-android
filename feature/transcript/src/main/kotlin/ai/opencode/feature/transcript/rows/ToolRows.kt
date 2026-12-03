@@ -1,6 +1,7 @@
 package ai.opencode.feature.transcript.rows
 
 import ai.opencode.core.motion.rememberReduceMotion
+import ai.opencode.core.sharing.TranscriptVerbosity
 import ai.opencode.core.ui.OpenCodeIcon
 import ai.opencode.core.ui.OpenCodeIconSize
 import ai.opencode.core.ui.OpenCodeTextStyles
@@ -32,8 +33,12 @@ import ai.opencode.server.model.OpenCodeTranscriptItem
 import ai.opencode.server.model.TranscriptNoticeKind
 import ai.opencode.server.model.nonEmpty
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
+import androidx.compose.animation.expandVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,6 +85,7 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 
 private val Kind = TranscriptDisclosureState.Kind.Tools
@@ -228,16 +234,23 @@ private fun InlineToolGroupHeaderLabel(header: InlineToolGroupHeader, expanded: 
 internal fun InlineToolGroupView(entry: TranscriptEntry, key: String, tools: List<OpenCodeTranscriptItem>, subagents: Map<String, TranscriptSubagent>) {
     val context = LocalTranscriptRowContext.current
     val disclosure = context.disclosure
-    val isExpanded = disclosure.isOpen(TranscriptDisclosureState.Kind.ToolGroups, key)
+    val groupStartsOpen = disclosure.verbosity != TranscriptVerbosity.Low
     val images = entry.toolImageAttachments
     val header = InlineToolGroupHeader(tools)
     val rows = InlineToolRow.rows(tools)
     val thought = rows.singleOrNull()?.takeIf { it.kind is InlineToolRow.Kind.Thought }
+    // A lone thought's header is its row, and its group opens with it so it is still open once tools join it.
+    val isExpanded = if (thought != null) {
+        disclosure.isOpen(Kind, thought.id, thought.startsOpen(disclosure.verbosity))
+    } else {
+        disclosure.isOpen(TranscriptDisclosureState.Kind.ToolGroups, key, groupStartsOpen)
+    }
     val toggle: () -> Unit = {
-        disclosure.toggle(TranscriptDisclosureState.Kind.ToolGroups, key, entry.id, crossFades = true)
-        // A lone thought opens with its group, so it is still open once tools join it.
         if (thought != null) {
-            if (isExpanded) disclosure.tools.remove(thought.id) else disclosure.tools.add(thought.id)
+            disclosure.setOpen(TranscriptDisclosureState.Kind.ToolGroups, key, !isExpanded, groupStartsOpen)
+            disclosure.toggle(Kind, thought.id, entry.id, crossFades = true, startsOpen = thought.startsOpen(disclosure.verbosity))
+        } else {
+            disclosure.toggle(TranscriptDisclosureState.Kind.ToolGroups, key, entry.id, crossFades = true, startsOpen = groupStartsOpen)
         }
     }
     val expandedLabel = stringResource(R.string.transcript_expanded)
@@ -267,21 +280,18 @@ internal fun InlineToolGroupView(entry: TranscriptEntry, key: String, tools: Lis
         }
         val videos = entry.toolVideoReferences
         if (videos.isNotEmpty()) AgentFileCards(videos, onOpen = { context.send(TranscriptAction.OpenFile(it)) })
-        DisclosedBand(isExpanded) {
-            val kind = thought?.kind as? InlineToolRow.Kind.Thought
-            if (thought != null && kind != null) {
-                ThoughtBody(thought.id, kind)
-            } else {
-                Column {
-                    for (row in rows) InlineToolRowView(entry, row, subagents)
-                }
+        val kind = thought?.kind as? InlineToolRow.Kind.Thought
+        val hasBody = kind == null || InlineToolRow.thoughtBody(kind.text, kind.inProgress).isNotEmpty()
+        DisclosedBand(isExpanded && hasBody) {
+            Column {
+                for (row in rows) InlineToolRowView(entry, row, subagents, isAlone = thought != null)
             }
         }
     }
 }
 
 @Composable
-private fun InlineToolRowView(entry: TranscriptEntry, row: InlineToolRow, subagents: Map<String, TranscriptSubagent>) {
+private fun InlineToolRowView(entry: TranscriptEntry, row: InlineToolRow, subagents: Map<String, TranscriptSubagent>, isAlone: Boolean) {
     when (val kind = row.kind) {
         // The subagent card stays a card, in the band.
         is InlineToolRow.Kind.Tool if kind.call.isSubagent() ->
@@ -289,13 +299,15 @@ private fun InlineToolRowView(entry: TranscriptEntry, row: InlineToolRow, subage
         is InlineToolRow.Kind.Notice -> InlineRowLabel(row, Modifier.semantics(mergeDescendants = true) {})
         is InlineToolRow.Kind.Tool -> InlineRowDisclosure(entry, row, listOf(row.id to kind.call))
         is InlineToolRow.Kind.Reads -> InlineRowDisclosure(entry, row, row.memberIDs.zip(kind.calls))
-        is InlineToolRow.Kind.Thought -> InlineRowDisclosure(entry, row, emptyList(), thought = kind)
+        is InlineToolRow.Kind.Thought -> InlineRowDisclosure(entry, row, emptyList(), thought = kind, isAlone = isAlone)
     }
 }
 
 @Composable
 private fun ThoughtBody(id: String, thought: InlineToolRow.Kind.Thought, modifier: Modifier = Modifier) {
-    val blocks = rememberMarkdownBlocks(id, InlineToolRow.thoughtBody(thought.text), isStreaming = thought.inProgress)
+    val body = InlineToolRow.thoughtBody(thought.text, thought.inProgress)
+    if (body.isEmpty()) return
+    val blocks = rememberMarkdownBlocks(id, body, isStreaming = thought.inProgress)
     CompositionLocalProvider(LocalContentColor provides OpenCodeTheme.colors.secondaryText, LocalMarkdownSecondary provides true) {
         MarkdownBlocksView(blocks, modifier.fillMaxWidth(), revealItem = null)
     }
@@ -307,36 +319,46 @@ private fun InlineRowDisclosure(
     row: InlineToolRow,
     bodies: List<Pair<String, OpenCodeToolCall>>,
     thought: InlineToolRow.Kind.Thought? = null,
+    isAlone: Boolean = false,
 ) {
     val disclosure = LocalTranscriptRowContext.current.disclosure
-    val expanded = disclosure.isOpen(Kind, row.id)
-    val toggle = { disclosure.toggle(Kind, row.id, entry.id, crossFades = true) }
+    val startsOpen = row.startsOpen(disclosure.verbosity)
+    val expanded = disclosure.isOpen(Kind, row.id, startsOpen)
+    val toggle = { disclosure.toggle(Kind, row.id, entry.id, crossFades = true, startsOpen = startsOpen) }
     val failedLabel = stringResource(R.string.transcript_tool_failed)
     val runningLabel = stringResource(R.string.transcript_tool_running)
     val expandedLabel = stringResource(R.string.transcript_expanded)
     val collapsedLabel = stringResource(R.string.transcript_collapsed)
     var detailFits by remember(row.id) { mutableStateOf(true) }
+    val labelHeight: FiniteAnimationSpec<IntSize> = if (rememberReduceMotion()) snap() else DisclosureMotion.spring(opening = true).spec(IntSize.VisibilityThreshold)
     Column {
-        InlineRowLabel(
-            row,
-            Modifier
-                .rowHitTarget(
-                    top = 0.dp,
-                    bottom = 0.dp,
-                    target = Modifier.rowClickable(
-                        role = Role.Button,
-                        onClickLabel = if (expanded) stringResource(R.string.transcript_tool_hide_click_label) else stringResource(R.string.transcript_tool_show_click_label),
-                        onClick = toggle,
-                    ),
-                )
-                .semantics(mergeDescendants = true) {
-                    stateDescription = listOfNotNull(
-                        if (row.isFailed) failedLabel else if (row.isRunning) runningLabel else null,
-                        if (expanded) expandedLabel else collapsedLabel,
-                    ).joinToString(", ")
-                },
-            onDetailFits = { detailFits = it },
-        )
+        // A lone thought's group header is its label; its own label arrives when a tool joins it.
+        AnimatedVisibility(
+            visible = !isAlone,
+            enter = DisclosedTransition.enter + expandVertically(labelHeight, expandFrom = Alignment.Top),
+            exit = ExitTransition.None,
+        ) {
+            InlineRowLabel(
+                row,
+                Modifier
+                    .rowHitTarget(
+                        top = 0.dp,
+                        bottom = 0.dp,
+                        target = Modifier.rowClickable(
+                            role = Role.Button,
+                            onClickLabel = if (expanded) stringResource(R.string.transcript_tool_hide_click_label) else stringResource(R.string.transcript_tool_show_click_label),
+                            onClick = toggle,
+                        ),
+                    )
+                    .semantics(mergeDescendants = true) {
+                        stateDescription = listOfNotNull(
+                            if (row.isFailed) failedLabel else if (row.isRunning) runningLabel else null,
+                            if (expanded) expandedLabel else collapsedLabel,
+                        ).joinToString(", ")
+                    },
+                onDetailFits = { detailFits = it },
+            )
+        }
         DisclosedContent(expanded) {
             if (thought != null) {
                 val shape = RoundedCornerShape(TranscriptMetrics.controlCornerRadius)

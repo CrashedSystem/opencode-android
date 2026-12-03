@@ -1,5 +1,6 @@
 package ai.opencode.feature.transcript.rows
 
+import ai.opencode.core.sharing.TranscriptVerbosity
 import ai.opencode.core.strings.localized
 import ai.opencode.core.strings.localizedPlural
 import ai.opencode.feature.transcript.R
@@ -60,15 +61,26 @@ data class InlineToolRow(
         get() = when (kind) {
             is Kind.Tool -> kind.call.status == OpenCodeToolCall.Status.Running || kind.call.status == OpenCodeToolCall.Status.Streaming
             is Kind.Thought -> kind.inProgress
-            is Kind.Reads, is Kind.Notice -> false
+            is Kind.Reads -> kind.calls.any { it.status != OpenCodeToolCall.Status.Completed }
+            is Kind.Notice -> false
         }
 
     val isDenied: Boolean get() = (kind as? Kind.Tool)?.call?.decline != null
 
+    /** Whether the row starts with its detail open at [verbosity]: shell commands, edits and thoughts at High. */
+    fun startsOpen(verbosity: TranscriptVerbosity): Boolean {
+        if (verbosity != TranscriptVerbosity.High) return false
+        return when (kind) {
+            is Kind.Tool -> kind.call.isShell || kind.call.isEdit
+            is Kind.Thought -> true
+            is Kind.Reads, is Kind.Notice -> false
+        }
+    }
+
     companion object {
         /**
-         * The group's rows in order. Reads merge only while they run back to back and settled
-         * cleanly, so a failed or running read keeps its own row.
+         * The group's rows in order. Back-to-back reads merge, so only a failed read keeps its
+         * own row.
          */
         fun rows(items: List<OpenCodeTranscriptItem>): List<InlineToolRow> {
             val rows = mutableListOf<InlineToolRow>()
@@ -103,8 +115,9 @@ data class InlineToolRow(
         /** A reasoning summary's leading `**Title**` line, or the thought's first line. */
         fun thoughtTitle(text: String): String? = summaryTitle(text) ?: text.lineSequence().firstOrNull()?.trim()?.nonEmpty
 
-        /** The thought without the summary title its row already shows. */
-        fun thoughtBody(text: String): String {
+        /** The thought without the summary title its row already shows, and nothing while that title is arriving. */
+        fun thoughtBody(text: String, inProgress: Boolean = false): String {
+            if (inProgress && text.startsWith("**") && '\n' !in text) return ""
             if (summaryTitle(text) == null) return text
             return text.substringAfter('\n', "").trim().ifEmpty { text }
         }
@@ -117,7 +130,7 @@ data class InlineToolRow(
         }
 
         private fun isMergeableRead(call: OpenCodeToolCall): Boolean =
-            call.name == "read" && call.status == OpenCodeToolCall.Status.Completed && call.decline == null
+            call.name == "read" && call.status != OpenCodeToolCall.Status.Error
 
         /**
          * A row's one-line detail. Code Mode's `execute` names the tools its script called (or the
