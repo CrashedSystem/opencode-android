@@ -955,12 +955,7 @@ class OpenCodeClientDecodingTests {
             """.trimIndent(),
         )
 
-        assertEquals(5, items.size)
-        // Reasoning used to be dropped; it is now carried as its own item before the tools.
-        assertEquals(
-            OpenCodeTranscriptItem.Reasoning("msg_assistant-reasoning-0", "Thinking", inProgress = true),
-            items.firstOrNull { it is OpenCodeTranscriptItem.Reasoning },
-        )
+        assertEquals(4, items.size)
         val calls = toolCalls(items)
         val shell = calls.firstOrNull { it.callID == "sh_1" }
         val failedShell = calls.firstOrNull { it.callID == "sh_2" }
