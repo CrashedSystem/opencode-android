@@ -181,4 +181,7 @@
     <string name="system_share_recents_header">최근</string>
 
     <!-- Widget configuration -->
+    <plurals name="system_local_subagent_finished">
+        <item quantity="other">서브에이전트 %1$d개 완료</item>
+    </plurals>
 </resources>

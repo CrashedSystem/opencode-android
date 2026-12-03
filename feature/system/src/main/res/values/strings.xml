@@ -194,4 +194,8 @@
     <string name="system_share_recents_header">Recents</string>
 
     <!-- Widget configuration -->
+    <plurals name="system_local_subagent_finished">
+        <item quantity="one">A subagent finished</item>
+        <item quantity="other">%1$d subagents finished</item>
+    </plurals>
 </resources>
