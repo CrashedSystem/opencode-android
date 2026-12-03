@@ -7,7 +7,9 @@ import ai.opencode.core.sharing.SessionListGrouping
 import ai.opencode.core.sharing.SharedKeys
 import ai.opencode.core.sharing.TranscriptVerbosity
 import ai.opencode.core.sharing.shared
+import ai.opencode.core.store.observe
 import ai.opencode.server.ServerSharedKeys
+import ai.opencode.server.friendlyName
 import ai.opencode.server.model.AgentDisplayName
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -16,14 +18,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 
 /**
  * Settings › Sessions: Composer (Return Key Sends, Agent Selection, Dictation), Transcript (Verbosity, Show Thinking) and
- * the default agent, and Session List (Group By, Open Sessions) while Session List Options is on. Replaces Settings › Composer.
+ * the default agent, and Session List (Group By, Open Sessions) and Show Sessions From (a switch per saved
+ * server, the first five until Show All) while Session List Options is on. Replaces Settings › Composer.
  */
 @Composable
 fun SessionsSettingsView(store: SettingsStore) {
@@ -44,6 +51,12 @@ fun SessionsSettingsView(store: SettingsStore) {
     val serverDefault = stringResource(R.string.settings_sessions_server_default)
     val sessionListHeader = stringResource(R.string.settings_sessions_list_header)
     val openSessionsFooter = stringResource(R.string.settings_sessions_open_sessions_footer)
+    val savedServers by remember { shared(ServerSharedKeys.savedServers).flow }.collectAsState()
+    val hiddenServerIDs by remember { shared(SharedKeys.sessionListHiddenServerIDs).flow }.collectAsState()
+    val currentServerID by store.observe { it.server?.persistenceID }
+    val serversHeader = stringResource(R.string.settings_sessions_servers_header)
+    val serversFooter = stringResource(R.string.settings_sessions_servers_footer)
+    var showsAllServers by rememberSaveable { mutableStateOf(false) }
 
     SettingsPageScaffold(title = stringResource(R.string.settings_sessions_title), store = store) {
         settingsSection(key = "return", header = composerHeader) {
@@ -87,6 +100,26 @@ fun SessionsSettingsView(store: SettingsStore) {
                     onCheckedChange = { send(HomeSettingsFeature.Action.SessionListShowsOpenChanged(it)) },
                 )
             }
+            if (savedServers.size > 1) {
+                settingsSection(key = "session-list-servers", header = serversHeader, footer = footerText(serversFooter)) {
+                    val shownServers = if (showsAllServers) savedServers else savedServers.take(FOLDED_SERVER_ROWS)
+                    for (server in shownServers) {
+                        val id = server.persistenceID
+                        SettingsToggleRow(
+                            server.friendlyName(among = savedServers),
+                            checked = id == currentServerID || id !in hiddenServerIDs,
+                            onCheckedChange = { send(HomeSettingsFeature.Action.SessionListServerShownChanged(id, it)) },
+                            enabled = id != currentServerID,
+                        )
+                    }
+                    if (shownServers.size < savedServers.size) {
+                        SettingsButtonRow(
+                            pluralStringResource(R.plurals.settings_sessions_servers_show_all, savedServers.size, savedServers.size),
+                            onClick = { showsAllServers = true },
+                        )
+                    }
+                }
+            }
         }
         if (agentSelection) {
             settingsSection(
@@ -112,6 +145,8 @@ fun SessionsSettingsView(store: SettingsStore) {
         }
     }
 }
+
+private const val FOLDED_SERVER_ROWS = 5
 
 @Composable
 private fun VerbosityRow(verbosity: TranscriptVerbosity, onSelect: (TranscriptVerbosity) -> Unit) {
